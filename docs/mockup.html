@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>System Island — mockup</title>
+<style>
+  :root {
+    --glass: rgba(18, 18, 22, 0.55);
+    --stroke: rgba(255, 255, 255, 0.14);
+    --text: #f4f4f6;
+    --muted: rgba(244, 244, 246, 0.55);
+    --disk: #5ac8fa;
+    --ram: #bf5af2;
+    --gpu: #30d158;
+    --temp: #ff9f0a;
+    --spring: cubic-bezier(.34, 1.45, .64, 1);
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body {
+    height: 100vh;
+    font: 13px/1.3 -apple-system, "SF Pro Text", "Inter", "Segoe UI", system-ui, sans-serif;
+    color: var(--text);
+    /* stand-in wallpaper so the transparency is visible */
+    background:
+      radial-gradient(circle at 20% 30%, #ff6b6b 0, transparent 40%),
+      radial-gradient(circle at 80% 20%, #4d7cff 0, transparent 45%),
+      radial-gradient(circle at 60% 80%, #00c9a7 0, transparent 40%),
+      #1b1d2a;
+    overflow: hidden;
+  }
+
+  /* ---------- the island ---------- */
+  .island {
+    position: fixed; top: 10px; left: 50%;
+    transform: translateX(-50%);
+    width: 300px; height: 38px;
+    border-radius: 19px;
+    background: var(--glass);
+    backdrop-filter: blur(28px) saturate(180%);
+    -webkit-backdrop-filter: blur(28px) saturate(180%);
+    border: 1px solid var(--stroke);
+    box-shadow: 0 10px 30px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.08);
+    overflow: hidden; cursor: pointer;
+    transition: width .5s var(--spring), height .5s var(--spring), border-radius .5s var(--spring);
+  }
+  .island.open { width: 480px; height: 196px; border-radius: 30px; }
+
+  /* compact row */
+  .compact {
+    position: absolute; inset: 0;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 14px;
+    transition: opacity .2s;
+  }
+  .island.open .compact { opacity: 0; pointer-events: none; }
+  .chip { display: flex; align-items: center; gap: 6px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; }
+  .mini { display: flex; gap: 10px; }
+
+  /* expanded panel */
+  .full {
+    position: absolute; inset: 0;
+    padding: 18px 20px;
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px;
+    opacity: 0; transform: scale(.92);
+    transition: opacity .25s, transform .45s var(--spring);
+  }
+  .island.open .full { opacity: 1; transform: scale(1); transition-delay: .08s; }
+
+  .tile { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  .ring { width: 78px; height: 78px; position: relative; }
+  .ring svg { transform: rotate(-90deg); }
+  .ring circle { fill: none; stroke-width: 7; stroke-linecap: round; }
+  .ring .track { stroke: rgba(255,255,255,.1); }
+  .ring .bar { transition: stroke-dashoffset .8s ease; }
+  .ring .val {
+    position: absolute; inset: 0; display: grid; place-items: center;
+    font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums;
+  }
+  .label { font-weight: 600; }
+  .sub { color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; text-align: center; }
+
+  .hint { position: fixed; bottom: 20px; width: 100%; text-align: center; color: rgba(255,255,255,.7); }
+</style>
+</head>
+<body>
+
+<div class="island" id="island">
+  <div class="compact">
+    <div class="chip"><span class="dot" style="background:var(--temp)"></span><span id="c-temp">--°</span></div>
+    <div class="mini">
+      <div class="chip"><span class="dot" style="background:var(--ram)"></span><span id="c-ram">--%</span></div>
+      <div class="chip"><span class="dot" style="background:var(--gpu)"></span><span id="c-gpu">--%</span></div>
+      <div class="chip"><span class="dot" style="background:var(--disk)"></span><span id="c-disk">--%</span></div>
+    </div>
+  </div>
+
+  <div class="full" id="full"></div>
+</div>
+
+<p class="hint">Hover or click the island to expand · values are simulated</p>
+
+<script>
+  const R = 33, C = 2 * Math.PI * R;
+  const tiles = [
+    { id: 'disk', name: 'Disk', color: 'var(--disk)' },
+    { id: 'ram',  name: 'RAM',  color: 'var(--ram)'  },
+    { id: 'gpu',  name: 'GPU',  color: 'var(--gpu)'  },
+    { id: 'temp', name: 'Temp', color: 'var(--temp)' },
+  ];
+  document.getElementById('full').innerHTML = tiles.map(t => `
+    <div class="tile">
+      <div class="ring">
+        <svg width="78" height="78" viewBox="0 0 78 78">
+          <circle class="track" cx="39" cy="39" r="${R}"/>
+          <circle class="bar" id="r-${t.id}" cx="39" cy="39" r="${R}"
+            stroke="${t.color}" stroke-dasharray="${C}" stroke-dashoffset="${C}"/>
+        </svg>
+        <div class="val" id="v-${t.id}">--</div>
+      </div>
+      <div class="label">${t.name}</div>
+      <div class="sub" id="s-${t.id}"></div>
+    </div>`).join('');
+
+  const set = (id, pct, val, sub, compact) => {
+    document.getElementById('r-' + id).style.strokeDashoffset = C * (1 - pct / 100);
+    document.getElementById('v-' + id).textContent = val;
+    document.getElementById('s-' + id).innerHTML = sub;
+    document.getElementById('c-' + id).textContent = compact;
+  };
+
+  // shortcut: fake data; the Rust app will feed real values (sysinfo + nvml/hwmon)
+  const jitter = (v, d, lo, hi) => Math.min(hi, Math.max(lo, v + (Math.random() - .5) * d));
+  let s = { disk: 412, ram: 11.2, gpu: 34, vram: 3.1, cpuT: 58, gpuT: 52 };
+  function tick() {
+    s.ram = jitter(s.ram, .6, 4, 30); s.gpu = jitter(s.gpu, 14, 2, 99);
+    s.vram = jitter(s.vram, .3, .5, 7.8); s.cpuT = jitter(s.cpuT, 3, 38, 92); s.gpuT = jitter(s.gpuT, 3, 35, 88);
+    const diskP = s.disk / 1000 * 100, ramP = s.ram / 32 * 100, hot = Math.max(s.cpuT, s.gpuT);
+    set('disk', diskP, Math.round(diskP) + '%', `${s.disk} / 1000 GB`, Math.round(diskP) + '%');
+    set('ram', ramP, Math.round(ramP) + '%', `${s.ram.toFixed(1)} / 32 GB`, Math.round(ramP) + '%');
+    set('gpu', s.gpu, Math.round(s.gpu) + '%', `VRAM ${s.vram.toFixed(1)} / 8 GB`, Math.round(s.gpu) + '%');
+    set('temp', hot, Math.round(hot) + '°', `CPU ${Math.round(s.cpuT)}° · GPU ${Math.round(s.gpuT)}°`, Math.round(hot) + '°');
+  }
+  tick(); setInterval(tick, 1500);
+
+  const island = document.getElementById('island');
+  island.addEventListener('mouseenter', () => island.classList.add('open'));
+  island.addEventListener('mouseleave', () => island.classList.remove('open'));
+  island.addEventListener('click', () => island.classList.toggle('open'));
+</script>
+</body>
+</html>
