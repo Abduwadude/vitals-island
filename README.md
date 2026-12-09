@@ -4,6 +4,9 @@ A small glass pill that floats at the top centre of your screen and shows your s
 
 Built with Rust and [Tauri 2](https://tauri.app). Runs on **Windows**, **macOS** and **Linux (Ubuntu and others)**.
 
+<p align="center"><img src="docs/demo.gif" alt="Vitals Island: a dark glass pill at the top of the screen showing temperature, RAM, GPU and disk; on hover it expands into four rings" width="600"></p>
+<p align="center"><sub>Recorded from the design mockup with simulated values.</sub></p>
+
 | Collapsed | Expanded (on hover) |
 |---|---|
 | hottest temperature · RAM % · GPU % · disk % | rings for Disk, RAM, GPU (with VRAM) and Temp (CPU and GPU) |
